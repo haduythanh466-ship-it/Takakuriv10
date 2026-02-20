@@ -1,0 +1,531 @@
+--[[
+    BLOX FRUITS SCRIPT - FULL AUTO CÓ NHƯỜNG
+    Người tạo ra: thanh edit Mobile
+    cay thue id
+    Phiên bản: 5.0 - Auto With Idle Mode
+]]
+
+-- ==================== LOAD LIBRARY ====================
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Window = Library.CreateLib("BLOX FRUITS HUB - cay thue id", "DarkTheme")
+
+-- ==================== BIẾN TOÀN CỤC ====================
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+-- Biến trạng thái
+local autoMode = false
+local idleMode = false
+local idleTime = 0
+local workTime = 0
+local currentMode = "WORKING"
+
+-- ==================== TAB AUTO MASTER ====================
+local MasterTab = Window:NewTab("AUTO MASTER")
+local MasterSection = MasterTab:NewSection("ĐIỀU KHIỂN TỰ ĐỘNG")
+
+-- NÚT BẬT FULL AUTO
+MasterSection:NewButton("🔥 BẬT FULL AUTO 🔥", "Bật tất cả tính năng", function()
+    autoMode = true
+    idleMode = false
+    currentMode = "WORKING"
+    
+    getgenv().autoFarm = true
+    getgenv().autocollect = true
+    getgenv().fruitSniper = true
+    getgenv().autoRaid = true
+    getgenv().autoChest = true
+    getgenv().autoNext = true
+    getgenv().espFruits = true
+    getgenv().espPlayers = true
+    getgenv().antiafk = true
+    getgenv().autobuy = true
+    
+    game:StarterGui:SetCore("SendNotification", {
+        Title = "FULL AUTO",
+        Text = "Đã bật TẤT CẢ - Chế độ WORKING",
+        Duration = 3
+    })
+end)
+
+-- NÚT TẮT FULL AUTO
+MasterSection:NewButton("❄️ TẮT FULL AUTO ❄️", "Tắt tất cả tính năng", function()
+    autoMode = false
+    idleMode = false
+    
+    getgenv().autoFarm = false
+    getgenv().autocollect = false
+    getgenv().fruitSniper = false
+    getgenv().autoRaid = false
+    getgenv().autoChest = false
+    getgenv().autoNext = false
+    getgenv().espFruits = false
+    getgenv().espPlayers = false
+    getgenv().antiafk = false
+    getgenv().autobuy = false
+    
+    game:StarterGui:SetCore("SendNotification", {
+        Title = "FULL AUTO",
+        Text = "Đã tắt TẤT CẢ tính năng",
+        Duration = 3
+    })
+end)
+
+MasterSection:NewLabel("══════════════════════════")
+
+-- ==================== CHẾ ĐỘ NHƯỜNG ====================
+MasterSection:NewLabel("🚶 CHẾ ĐỘ NHƯỜNG/NGHỈ NGƠI 🚶")
+
+-- Bật chế độ nhường
+MasterSection:NewToggle("🚶 Bật chế độ NHƯỜNG", "Tự động nghỉ ngơi định kỳ", function(state)
+    idleMode = state
+    if state then
+        currentMode = "IDLE MODE"
+        game:StarterGui:SetCore("SendNotification", {
+            Title = "IDLE MODE",
+            Text = "Đã bật chế độ nhường - Bot sẽ nghỉ ngơi định kỳ",
+            Duration = 3
+        })
+    else
+        currentMode = "WORKING"
+    end
+end)
+
+-- Cài đặt thời gian làm việc
+MasterSection:NewSlider("⏱️ Thời gian LÀM VIỆC (giây)", "Bao lâu thì làm việc", 300, 60, function(value)
+    workTime = value
+end)
+
+-- Cài đặt thời gian nghỉ
+MasterSection:NewSlider("😴 Thời gian NGHỈ (giây)", "Nghỉ bao lâu", 120, 30, function(value)
+    idleTime = value
+end)
+
+-- Hiển thị trạng thái hiện tại
+MasterSection:NewLabel("Trạng thái: Đang chờ...")
+
+-- ==================== CÁC TÍNH NĂNG AUTO ====================
+local FeaturesTab = Window:NewTab("FEATURES")
+local FeaturesSection = FeaturesTab:NewSection("TÍNH NĂNG TỰ ĐỘNG")
+
+FeaturesSection:NewToggle("🔄 Auto Farm", "Tự động đánh quái", function(state)
+    getgenv().autoFarm = state
+end)
+
+FeaturesSection:NewToggle("💰 Auto Collect", "Tự động nhặt đồ", function(state)
+    getgenv().autocollect = state
+end)
+
+FeaturesSection:NewToggle("🍎 Auto Fruit Sniper", "Tự động mua trái", function(state)
+    getgenv().fruitSniper = state
+end)
+
+FeaturesSection:NewToggle("⚔️ Auto Raid", "Tự động đánh raid", function(state)
+    getgenv().autoRaid = state
+end)
+
+FeaturesSection:NewToggle("📦 Auto Chest", "Tự động nhặt rương", function(state)
+    getgenv().autoChest = state
+end)
+
+FeaturesSection:NewToggle("🔄 Auto Next Raid", "Tự động raid tiếp", function(state)
+    getgenv().autoNext = state
+end)
+
+FeaturesSection:NewToggle("📊 Auto Buy Stats", "Tự động mua chỉ số", function(state)
+    getgenv().autobuy = state
+end)
+
+FeaturesSection:NewToggle("👁️ ESP Fruits", "Nhìn thấy trái", function(state)
+    getgenv().espFruits = state
+end)
+
+FeaturesSection:NewToggle("👥 ESP Players", "Nhìn thấy người", function(state)
+    getgenv().espPlayers = state
+end)
+
+FeaturesSection:NewToggle("💤 Anti AFK", "Chống bị kick", function(state)
+    getgenv().antiafk = state
+end)
+
+-- ==================== RAID SETTINGS ====================
+local RaidTab = Window:NewTab("RAID")
+local RaidSection = RaidTab:NewSection("CÀI ĐẶT RAID")
+
+local selectedRaid = "Flame"
+local raidList = {"Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Rumble", "Magma", "Water", "Phoenix", "Shadow", "Venom", "Control", "Dough", "Buddha"}
+
+RaidSection:NewDropdown("Chọn trái raid", "Loại raid muốn đánh", raidList, function(value)
+    selectedRaid = value
+end)
+
+RaidSection:NewButton("Vào phòng raid", "Mở cửa raid", function()
+    pcall(function()
+        local args = {[1] = "Raids", [2] = selectedRaid, [3] = "Flame"}
+        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(args))
+    end)
+end)
+
+-- ==================== FRUIT SETTINGS ====================
+local FruitTab = Window:NewTab("FRUIT")
+local FruitSection = FruitTab:NewSection("CÀI ĐẶT TRÁI")
+
+local targetFruit = "All"
+local fruitList = {"All", "Dragon", "Leopard", "Venom", "Dough", "Buddha", "Magma", "Light", "Ice", "Flame"}
+
+FruitSection:NewDropdown("Trái mục tiêu", "Chọn trái muốn mua", fruitList, function(value)
+    targetFruit = value
+end)
+
+-- ==================== TELEPORT ====================
+local TeleportTab = Window:NewTab("TP")
+local TeleportSection = TeleportTab:NewSection("DỊCH CHUYỂN")
+
+local islandList = {
+    "Marine Starter", "Jungle", "Pirate Starter", "Desert", "Frozen Village",
+    "Marine Fortress", "Skylands", "Prison", "Colosseum", "Magma Village",
+    "Underwater City", "Mansion", "Flamingo", "Green Zone", "Cake Island",
+    "Hydra Island", "Great Tree", "Castle on the Sea", "Haunted Castle"
+}
+
+TeleportSection:NewDropdown("Chọn đảo", "Teleport đến đảo", islandList, function(value)
+    pcall(function()
+        for _, island in pairs(workspace:GetDescendants()) do
+            if island.Name == value and island:FindFirstChild("CFrame") then
+                rootPart.CFrame = island.CFrame.Value * CFrame.new(0, 50, 0)
+                break
+            end
+        end
+    end)
+end)
+
+-- ==================== SETTINGS ====================
+local SettingsTab = Window:NewTab("SETTINGS")
+local SettingsSection = SettingsTab:NewSection("CÀI ĐẶT CHUNG")
+
+SettingsSection:NewSlider("Tốc độ", "Điều chỉnh speed", 200, 16, function(value)
+    if player.Character and player.Character:FindFirstChild("Humanoid") then
+        player.Character.Humanoid.WalkSpeed = value
+    end
+end)
+
+SettingsSection:NewSlider("Nhảy", "Điều chỉnh jump", 500, 50, function(value)
+    if player.Character and player.Character:FindFirstChild("Humanoid") then
+        player.Character.Humanoid.JumpPower = value
+    end
+end)
+
+SettingsSection:NewButton("Thoát", "Xóa GUI", function()
+    Library:DestroyGUI()
+end)
+
+SettingsSection:NewKeybind("Toggle UI", "Mở/tắt menu", Enum.KeyCode.RightControl, function()
+    Library:ToggleUI()
+end)
+
+-- ==================== TAB CREDIT ====================
+local CreditTab = Window:NewTab("cay thue id")
+local CreditSection = CreditTab:NewSection("thanh edit Mobile")
+
+CreditSection:NewLabel("══════════════════════════")
+CreditSection:NewLabel("🔥 BLOX FRUITS HUB 🔥")
+CreditSection:NewLabel("══════════════════════════")
+CreditSection:NewLabel("Người tạo: thanh edit Mobile")
+CreditSection:NewLabel("cay thue id")
+CreditSection:NewLabel("══════════════════════════")
+CreditSection:NewLabel("✅ FULL AUTO")
+CreditSection:NewLabel("✅ Chế độ NHƯỜNG")
+CreditSection:NewLabel("✅ Auto Farm")
+CreditSection:NewLabel("✅ Auto Raid")
+CreditSection:NewLabel("✅ Auto Fruit")
+CreditSection:NewLabel("✅ ESP")
+CreditSection:NewLabel("══════════════════════════")
+
+-- ==================== HỆ THỐNG AUTO CHÍNH ====================
+
+-- Hàm cập nhật trạng thái
+local function updateStatus(text)
+    for _, v in pairs(MasterSection:GetChildren()) do
+        if v:IsA("TextLabel") and v.Text:find("Trạng thái:") then
+            v.Text = "Trạng thái: " .. text
+        end
+    end
+end
+
+-- Vòng lặp Auto Farm
+spawn(function()
+    while wait(0.3) do
+        if getgenv().autoFarm and autoMode and not idleMode then
+            pcall(function()
+                for _, enemy in pairs(workspace.Enemies:GetChildren()) do
+                    if enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                        rootPart.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 0, 12)
+                        
+                        game:GetService("VirtualInputManager"):SendKeyEvent(true, "Z", false, game)
+                        wait(0.1)
+                        game:GetService("VirtualInputManager"):SendKeyEvent(false, "Z", false, game)
+                        wait(0.1)
+                        
+                        game:GetService("VirtualInputManager"):SendKeyEvent(true, "X", false, game)
+                        wait(0.1)
+                        game:GetService("VirtualInputManager"):SendKeyEvent(false, "X", false, game)
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Vòng lặp Auto Collect
+spawn(function()
+    while wait(0.5) do
+        if getgenv().autocollect and autoMode and not idleMode then
+            pcall(function()
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v:IsA("Tool") and v:FindFirstChild("Handle") then
+                        local dist = (rootPart.Position - v.Handle.Position).Magnitude
+                        if dist < 30 then
+                            rootPart.CFrame = v.Handle.CFrame
+                            wait(0.2)
+                            firetouchinterest(rootPart, v.Handle, 0)
+                            wait(0.1)
+                            firetouchinterest(rootPart, v.Handle, 1)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Vòng lặp Auto Fruit Sniper
+spawn(function()
+    while wait(2) do
+        if getgenv().fruitSniper and autoMode and not idleMode then
+            pcall(function()
+                for _, fruit in pairs(workspace:GetChildren()) do
+                    if fruit.Name:find("Fruit") and fruit:FindFirstChild("Handle") then
+                        local fruitName = fruit.Name:gsub("Fruit", "")
+                        if targetFruit == "All" or fruitName == targetFruit then
+                            rootPart.CFrame = fruit.Handle.CFrame * CFrame.new(0, 5, 0)
+                            wait(0.3)
+                            firetouchinterest(rootPart, fruit.Handle, 0)
+                            wait(0.1)
+                            firetouchinterest(rootPart, fruit.Handle, 1)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Vòng lặp Auto Raid
+spawn(function()
+    while wait(1) do
+        if getgenv().autoRaid and autoMode and not idleMode then
+            pcall(function()
+                -- Tự động vào raid nếu chưa có
+                local inRaid = false
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v.Name == "RaidsZone" then
+                        inRaid = true
+                        break
+                    end
+                end
+                
+                if not inRaid and getgenv().autoNext then
+                    local args = {[1] = "Raids", [2] = selectedRaid, [3] = "Flame"}
+                    game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(args))
+                    wait(3)
+                end
+                
+                -- Đánh quái trong raid
+                for _, enemy in pairs(workspace:GetDescendants()) do
+                    if enemy.Name == "RaidsMob" and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                        rootPart.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 0, 12)
+                        
+                        repeat
+                            game:GetService("VirtualInputManager"):SendKeyEvent(true, "Z", false, game)
+                            wait(0.1)
+                            game:GetService("VirtualInputManager"):SendKeyEvent(false, "Z", false, game)
+                            wait(0.2)
+                        until enemy.Humanoid.Health <= 0 or not getgenv().autoRaid
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Vòng lặp Auto Chest
+spawn(function()
+    while wait(0.5) do
+        if getgenv().autoChest and autoMode and not idleMode then
+            pcall(function()
+                for _, chest in pairs(workspace:GetDescendants()) do
+                    if chest.Name == "Chest" and chest:FindFirstChild("Part") then
+                        local dist = (rootPart.Position - chest.Part.Position).Magnitude
+                        if dist < 50 then
+                            rootPart.CFrame = chest.Part.CFrame
+                            wait(0.2)
+                            firetouchinterest(rootPart, chest.Part, 0)
+                            wait(0.1)
+                            firetouchinterest(rootPart, chest.Part, 1)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Vòng lặp Auto Buy Stats
+spawn(function()
+    while wait(2) do
+        if getgenv().autobuy and autoMode and not idleMode then
+            pcall(function()
+                local args = {[1] = "Melee", [2] = 1, [3] = "Melee"}
+                game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(args))
+            end)
+        end
+    end
+end)
+
+-- Anti AFK
+spawn(function()
+    local vu = game:GetService("VirtualUser")
+    player.Idled:connect(function()
+        if getgenv().antiafk then
+            vu:Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+            wait(1)
+            vu:Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+        end
+    end)
+end)
+
+-- Hệ thống IDLE MODE (nhường/nghỉ ngơi)
+spawn(function()
+    local workTimer = 0
+    local idleTimer = 0
+    local isIdle = false
+    
+    while wait(1) do
+        if idleMode and autoMode then
+            if not isIdle then
+                -- Đang làm việc
+                workTimer = workTimer + 1
+                updateStatus("ĐANG LÀM VIỆC (" .. workTimer .. "s / " .. workTime .. "s)")
+                
+                -- Hết thời gian làm việc -> chuyển sang nghỉ
+                if workTimer >= workTime and workTime > 0 then
+                    isIdle = true
+                    idleTimer = 0
+                    workTimer = 0
+                    
+                    -- Tắt các tính năng khi nghỉ
+                    getgenv().autoFarm = false
+                    getgenv().autocollect = false
+                    getgenv().fruitSniper = false
+                    getgenv().autoRaid = false
+                    getgenv().autoChest = false
+                    
+                    game:StarterGui:SetCore("SendNotification", {
+                        Title = "IDLE MODE",
+                        Text = "Bắt đầu nghỉ ngơi " .. idleTime .. " giây",
+                        Duration = 2
+                    })
+                end
+            else
+                -- Đang nghỉ ngơi
+                idleTimer = idleTimer + 1
+                updateStatus("ĐANG NGHỈ NGƠI (" .. idleTimer .. "s / " .. idleTime .. "s)")
+                
+                -- Hết thời gian nghỉ -> quay lại làm việc
+                if idleTimer >= idleTime and idleTime > 0 then
+                    isIdle = false
+                    idleTimer = 0
+                    
+                    -- Bật lại các tính năng
+                    getgenv().autoFarm = true
+                    getgenv().autocollect = true
+                    getgenv().fruitSniper = true
+                    getgenv().autoRaid = true
+                    getgenv().autoChest = true
+                    
+                    game:StarterGui:SetCore("SendNotification", {
+                        Title = "IDLE MODE",
+                        Text = "Kết thúc nghỉ ngơi, tiếp tục làm việc",
+                        Duration = 2
+                    })
+                end
+            end
+        else
+            if autoMode then
+                updateStatus("WORKING (KHÔNG NHƯỜNG)")
+            else
+                updateStatus("TẮT")
+            end
+        end
+    end
+end)
+
+-- ESP Fruits
+spawn(function()
+    while wait(2) do
+        if getgenv().espFruits then
+            pcall(function()
+                for _, fruit in pairs(workspace:GetChildren()) do
+                    if fruit.Name:find("Fruit") and fruit:FindFirstChild("Handle") then
+                        if not fruit.Handle:FindFirstChild("ESPBox") then
+                            local box = Instance.new("BoxHandleAdornment")
+                            box.Name = "ESPBox"
+                            box.Adornee = fruit.Handle
+                            box.Size = Vector3.new(5, 5, 5)
+                            box.Color3 = Color3.new(1, 0, 0)
+                            box.Transparency = 0.5
+                            box.AlwaysOnTop = true
+                            box.Parent = fruit.Handle
+                            
+                            local billboard = Instance.new("BillboardGui")
+                            billboard.Name = "ESPName"
+                            billboard.Adornee = fruit.Handle
+                            billboard.Size = UDim2.new(0, 100, 0, 30)
+                            billboard.StudsOffset = Vector3.new(0, 3, 0)
+                            
+                            local label = Instance.new("TextLabel")
+                            label.Size = UDim2.new(1, 0, 1, 0)
+                            label.BackgroundTransparency = 1
+                            label.Text = fruit.Name
+                            label.TextColor3 = Color3.new(1, 1, 0)
+                            label.TextStrokeTransparency = 0
+                            label.Parent = billboard
+                            
+                            billboard.Parent = fruit.Handle
+                        end
+                    end
+                end
+            end)
+        else
+            for _, fruit in pairs(workspace:GetChildren()) do
+                if fruit.Name:find("Fruit") and fruit:FindFirstChild("Handle") then
+                    if fruit.Handle:FindFirstChild("ESPBox") then
+                        fruit.Handle.ESPBox:Destroy()
+                    end
+                    if fruit.Handle:FindFirstChild("ESPName") then
+                        fruit.Handle.ESPName:Destroy()
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Thông báo khởi động
+game:StarterGui:SetCore("SendNotification", {
+    Title = "cay thue id - thanh edit Mobile",
+    Text = "FULL AUTO với chế độ NHƯỜNG! Nhấn Right Ctrl",
+    Duration = 5
+})
